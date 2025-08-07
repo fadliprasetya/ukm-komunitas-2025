@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ./php
+    container_name: ukm_app
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    networks:
+      - ukm-network
+
+  db:
+    image: mysql:5.7
+    container_name: ukm_db
+    restart: unless-stopped
+    ports:
+      - "3308:3306"
+    environment:
+      MYSQL_DATABASE: ukm
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: ukmuser
+      MYSQL_PASSWORD: ukmpassword
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - ukm-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: ukm_nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - ukm-network
+
+  composer:
+    image: composer:latest
+    container_name: ukm_composer
+    volumes:
+      - .:/app
+    working_dir: /app
+    networks:
+      - ukm-network
+
+volumes:
+  db-data:
+
+networks:
+  ukm-network:
+    driver: bridge
